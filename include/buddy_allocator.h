@@ -1,13 +1,11 @@
 #ifndef __BUDDY_ALLOCATOR_H__
 #define __BUDDY_ALLOCATOR_H__
 
-#include "slab_allocator.h"
+#include "sys/mem/mem.h" // for PAGE_SIZE
 #include "util/spinlock.h"
 
-#ifndef PAGE_SIZE
-#define PAGE_SIZE 4096
-#endif // PAGE_SIZE
 #define MAX_CHUNK_SIZE 65536
+#define NUM_LISTS 5 // free lists for blocks of 1, 2, 4, 8 and 16 pages
 
 struct chunk;
 
@@ -20,17 +18,13 @@ typedef struct free_list {
     chunk_t **lists;
 } free_list_t;
 
-
 /******************
  * Global structs *
  ******************/
-chunk_t *all_chunks;
-free_list_t *free_list;
+extern chunk_t *all_chunks;
+extern free_list_t *free_list;
 
-slab_allocator_t buddy_slab_allocator;
-slab_allocator_t chunk_slab_allocator;
-
-spinlock_t mm_buddy_mutex;
+extern spinlock_t mm_buddy_mutex;
 
 /*************************
  * Function declarations *

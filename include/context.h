@@ -27,7 +27,7 @@ typedef struct context {
     unsigned long c_kstacksz;
 } context_t;
 
-context_t bios_ctx;
+extern context_t bios_ctx;
 
 void context_setup(context_t *c, context_func_t func, long arg1, void *arg2,
                    void *kstack, int kstacksz, page_table_t *pt);

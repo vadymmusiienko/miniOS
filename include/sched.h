@@ -15,7 +15,7 @@ typedef struct ktqueue {
 
 struct kthread; // forward declaration
 
-ktqueue_t kt_runq; // queue of threads waiting to be run
+extern ktqueue_t kt_runq; // queue of threads waiting to be run
 
 /*************
  * Functions *

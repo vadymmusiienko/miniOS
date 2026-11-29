@@ -77,6 +77,9 @@ typedef struct vnode {
     void *parent;
 } vnode_t;
 
+// mobj ops for every vnode: forward pframe calls to the vnode's own ops
+extern mobj_ops_t vnode_mobj_ops;
+
 long vnode_read_pframe(mobj_t *o, long pagenum, pframe_t **pfp);
 long vnode_write_pframe(mobj_t *o, pframe_t *pfp);
 long vnode_flush_pframe(mobj_t *o, pframe_t *pfp);

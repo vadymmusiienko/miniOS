@@ -23,7 +23,7 @@ typedef struct fs {
     spinlock_t vnode_list_mutex;
 } fs_t;
 
-fs_t vfs_root_fs;
+extern fs_t vfs_root_fs; // defined in namev.c
 
 // definitions in namev.c
 long namev_lookup(struct vnode *dir, const char *name, long namelen,

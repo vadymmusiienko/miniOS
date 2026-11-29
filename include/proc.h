@@ -4,7 +4,7 @@
 #include "kthread.h"
 #include "sched.h"
 
-#include "slab_allocator.h"
+#include "mm.h"
 
 #include "util/list.h"
 #include "util/ktypes.h"
@@ -47,19 +47,19 @@ typedef struct proc
 // global curproc variable to track the current process set in globals.h
 
 // maintain the active processes
-list_t proc_list;
-spinlock_t proc_list_lock;
-pid_t next_pid;
+extern list_t proc_list;
+extern spinlock_t proc_list_lock;
+extern pid_t next_pid;
 
 // idleproc is stored globally to the process subsystem
 // rather than in the process list as it exists per core
-proc_t idleproc;
+extern proc_t idleproc;
 
 // pointer to the init process
-proc_t *proc_initproc;
+extern proc_t *proc_initproc;
 
 // allocator for process descriptors
-slab_allocator_t proc_allocator;
+extern slab_allocator_t proc_allocator;
 
 /*************
  * Functions *
