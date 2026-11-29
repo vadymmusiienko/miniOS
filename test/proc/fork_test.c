@@ -6,7 +6,7 @@ const int NUM_INITS = 6;
 
 typedef void (*init_func_t)();
 init_func_t init_funcs[] = {
-    (init_func_t)mem_init, slab_init,  proc_init,
+    (init_func_t)mem_init, mm_init,    proc_init,
     kthread_init,          sched_init, proc_idleproc_init};
 
 static context_t bootstrap_ctx;
