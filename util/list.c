@@ -13,70 +13,74 @@ void list_init(list_t *l) {
 }
 
 void list_insert_front(list_t *l, list_link_t *link) {
-    if (l->size == 0) {
-        l->tail = link;
-    } else {
-        l->head->prev = link;
-    }
+    link->prev = NULL;
     link->next = l->head;
+    if (l->head != NULL) {
+        l->head->prev = link;
+    } else {
+        l->tail = link;
+    }
     l->head = link;
     l->size++;
 }
 
 void list_insert_back(list_t *l, list_link_t *link) {
-    if (l->size == 0) {
-        l->head = link;
-    } else {
-        l->tail->next = link;
-    }
+    link->next = NULL;
     link->prev = l->tail;
+    if (l->tail != NULL) {
+        l->tail->next = link;
+    } else {
+        l->head = link;
+    }
     l->tail = link;
     l->size++;
 }
 
-void list_insert(list_t *l, list_link_t *link) {
-    list_insert_back(l, link);
+void list_insert(list_t *l, list_link_t *link) { list_insert_back(l, link); }
+
+/*
+ * Unlink a link that is known to be on l, fixing head/tail and clearing the
+ * link's own pointers so a stale link can never be used to walk the list
+ */
+static void list_unlink(list_t *l, list_link_t *link) {
+    if (link->prev != NULL) {
+        link->prev->next = link->next;
+    } else {
+        l->head = link->next;
+    }
+    if (link->next != NULL) {
+        link->next->prev = link->prev;
+    } else {
+        l->tail = link->prev;
+    }
+    link->next = NULL;
+    link->prev = NULL;
+    l->size--;
 }
 
 list_link_t *list_remove_front(list_t *l) {
-    if (l->size == 0) {
-        return NULL;
-    } else if (l->head == l->tail) {
-        l->tail = NULL;
+    list_link_t *link = l->head;
+    if (link != NULL) {
+        list_unlink(l, link);
     }
-
-    list_link_t *ret = l->head;
-    l->head = l->head->next;
-    l->size--;
-    return ret;
+    return link;
 }
 
 list_link_t *list_remove_back(list_t *l) {
-    if (l->size == 0) {
-        return NULL;
-    } else if (l->head == l->tail) {
-        l->head = NULL;
+    list_link_t *link = l->tail;
+    if (link != NULL) {
+        list_unlink(l, link);
     }
-
-    list_link_t *ret = l->tail;
-    l->tail = l->tail->prev;
-    l->size--;
-    return ret;
+    return link;
 }
 
 void list_remove_link(list_t *l, list_link_t *link) {
+    // Only unlink links that are actually on this list
     for (list_link_t *element = l->head; element != NULL;
-                                         element = element->next) {
+         element = element->next) {
         if (element == link) {
-            if (element->prev) {
-                element->prev->next = element->next;
-            }
-            if (element->next) {
-                element->next->prev = element->prev;
-            }
-            l->size--;
+            list_unlink(l, link);
             return;
         }
     }
 }
-
