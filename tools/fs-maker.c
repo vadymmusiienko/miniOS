@@ -1,5 +1,6 @@
-#include "include/dirent.h"
-#include "include/svfs.h"
+#include "dirent.h"
+#include "svfs.h"
+#include "sys/config/config.h"
 #include "sys/disk/disk.h"
 #include <stdio.h>
 #include <string.h>
@@ -13,9 +14,6 @@
 #define SV_NO_BLOCK (-1)  // "no block" sentinel for block pointers
 #define SV_MODE_FREE (-1) // svi_mode of an unused inode
 
-// NOTE: Declared in sys/disk/disk.c
-void get_disk_name(char *to_ret);
-
 // Wrapper for write_disk_block that 0's unused bits
 static void write_block(long blkno, const void *data, size_t len) {
     char block[SV_BLOCK_SIZE];
@@ -24,11 +22,32 @@ static void write_block(long blkno, const void *data, size_t len) {
     write_disk_block(blkno, block);
 }
 
+// Create (or wipe) the disk image named in config.cfg, sized to fit the layout
+static int create_disk() {
+    char name[MAX_DISK_NAME_LEN];
+    if (config_get_str("diskname", name, sizeof(name)) != 0) {
+        return -1;
+    }
+    FILE *disk = fopen(name, "w");
+    if (!disk) {
+        fprintf(stderr, "Could not create disk %s...\n", name);
+        return -1;
+    }
+    // Writing the last byte sizes the file; the rest reads as zeros
+    if (fseek(disk, (long)SV_DATA_END * SV_BLOCK_SIZE - 1, SEEK_SET) != 0 ||
+        fputc(0, disk) == EOF) {
+        fprintf(stderr, "Could not size disk %s...\n", name);
+        fclose(disk);
+        return -1;
+    }
+    fclose(disk);
+    return 0;
+}
+
 int main() {
-    // Get the disk file name
-    char buf[MAX_DISK_NAME_LEN];
-    memset(buf, 0, MAX_DISK_NAME_LEN);
-    get_disk_name(buf);
+    if (create_disk() != 0) {
+        return 1;
+    }
 
     // SUPERBLOCK
     svfs_super_t superblock;
