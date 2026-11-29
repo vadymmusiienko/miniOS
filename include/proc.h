@@ -4,7 +4,7 @@
 #include "kthread.h"
 #include "sched.h"
 
-#include "mm.h"
+#include "buddy_allocator.h"
 
 #include "util/list.h"
 #include "util/ktypes.h"
@@ -59,7 +59,6 @@ extern proc_t idleproc;
 extern proc_t *proc_initproc;
 
 // allocator for process descriptors
-extern slab_allocator_t proc_allocator;
 
 /*************
  * Functions *

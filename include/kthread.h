@@ -4,7 +4,7 @@
 #include "context.h"
 #include "sched.h"
 
-#include "mm.h"
+#include "buddy_allocator.h"
 
 #include "util/list.h"
 #include "util/ktypes.h"
@@ -48,17 +48,11 @@ typedef struct kthread {
 // global curthr variable to track the current thread declared in globals
 
 // allocator for process descriptors
-extern slab_allocator_t kthread_allocator;
 
 
 /*************
  * Functions *
  ************/
-
-/*
- * Initializes the kthread subsystem at system startup.
- */
-void kthread_init(void);
 
 /*
  * Allocates and initializes a kernel thread
