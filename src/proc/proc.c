@@ -2,6 +2,12 @@
 
 proc_t *curproc;
 
+list_t proc_list;
+spinlock_t proc_list_lock;
+pid_t next_pid;
+proc_t idleproc;
+proc_t *proc_initproc;
+
 /*
  * Initialize process subsystem
  */
@@ -10,7 +16,6 @@ void proc_init() {
     list_init(&proc_list);          // List of all processes
     spinlock_init(&proc_list_lock); // Spinlock for list of all processes
     next_pid = 1;                   // pid 0 is reserved for the idleproc
-    slab_allocator_init(&proc_allocator, sizeof(proc_t));
 }
 
 /*
@@ -20,6 +25,7 @@ void proc_idleproc_init() {
     // Initialize pid and name
     idleproc.p_pid = 0;
     strncpy(idleproc.p_name, "idle", MAX_STRING_LEN);
+    idleproc.p_name[MAX_STRING_LEN - 1] = '\0';
     idleproc.p_status = 0;
 
     // Initialize lists
@@ -59,7 +65,7 @@ proc_t *proc_create(const char *name) {
     proc_t *parent = curproc;
 
     // Allocate space for the new process
-    proc_t *proc = slab_obj_alloc(proc_allocator);
+    proc_t *proc = buddy_obj_alloc(sizeof(proc_t));
     if (proc == NULL) {
         // Out of memory
         return NULL;
@@ -67,6 +73,7 @@ proc_t *proc_create(const char *name) {
 
     // INIT THE PROCESS
     strncpy(proc->p_name, name, MAX_STRING_LEN);
+    proc->p_name[MAX_STRING_LEN - 1] = '\0'; // strncpy may not terminate
 
     proc->p_status = 0;
     proc->p_state = PROC_PENDING; // No threads have run yet
@@ -86,7 +93,7 @@ proc_t *proc_create(const char *name) {
     spinlock_lock(&proc_list_lock);
     if (proc_list.size >= PROC_MAX_COUNT) {
         spinlock_unlock(&proc_list_lock);
-        slab_obj_free(proc_allocator, proc);
+        buddy_obj_free(sizeof(proc_t), proc);
         return NULL;
     }
     proc->p_pid = next_pid;
@@ -141,7 +148,7 @@ void proc_destroy(proc_t *proc) {
     spinlock_unlock(&proc_list_lock);
 
     // Free the process descriptor
-    slab_obj_free(proc_allocator, proc);
+    buddy_obj_free(sizeof(proc_t), proc);
 }
 
 /*
