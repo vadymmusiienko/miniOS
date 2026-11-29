@@ -1,46 +1,41 @@
 #include "sys/cpu/cpu.h"
-#include "kernel/kmain.h"
+
+#include "kmain.h"
+#include "sys/config/config.h"
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-void *kernel_start(void *arg)
-{
+pthread_t *cores;
+
+void *kernel_start(void *arg) {
     kmain();
     return NULL;
 }
 
-int cpu_init(pthread_t **_cores, int *num_cores)
-{
-    FILE *cfg = fopen("config.cfg", "r");
-    if (!cfg) {
-        fprintf(stderr, "Could not read config.cfg. Make sure that you are running from the correct directory...\n");
+int cpu_init(pthread_t **_cores, int *num_cores) {
+    long ncores;
+    if (config_get_long("cores", &ncores) != 0) {
+        return -1;
+    }
+    if (ncores < 1) {
+        fprintf(stderr, "cores must be at least 1\n");
         return -1;
     }
 
-    char dummy_buf[256];
-    fgets(dummy_buf, 256, cfg); // ignore one line...
-    fgets(dummy_buf, 256, cfg); // ignore one more line...
-    fgets(dummy_buf, 256, cfg); // ignore even one more line... we'll catch any errors next
-
-    if (fscanf(cfg, "cores : %d", num_cores) != 1) {
-        fprintf(stderr, "Error reading number of cores...\n");
+    cores = malloc(sizeof(pthread_t) * ncores);
+    if (!cores) {
+        fprintf(stderr, "Could not allocate cores\n");
         return -1;
     }
-
-    if (fclose(cfg) == EOF) {
-        fprintf(stderr, "Error closing config");
-    }
-
-    cores = malloc(sizeof(pthread_t) * (*num_cores));
-    for (int i = 0; i < *num_cores; i++) {
+    for (int i = 0; i < ncores; i++) {
         if (pthread_create(&cores[i], NULL, kernel_start, NULL) != 0) {
             fprintf(stderr, "Failed to start core!\n");
+            return -1;
         }
     }
 
+    *num_cores = (int)ncores;
     *_cores = cores;
-
     return 0;
 }
