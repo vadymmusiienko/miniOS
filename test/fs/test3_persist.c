@@ -3,7 +3,7 @@
 //   test3_persist write   creates /persist.txt and flushes it to disk
 //   test3_persist read    boots again and finds the same file
 
-#include "slab_allocator.h"
+#include "mm.h"
 #include "svfs.h"
 #include <assert.h>
 #include <stdio.h>
@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
 
     // Launch the file system
     mem_init();
-    slab_init();
+    mm_init();
     svfs_init();
     vnode_t *root = vfs_root_fs.fs_root;
     vnode_t *file;

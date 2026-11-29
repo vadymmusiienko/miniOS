@@ -1,7 +1,7 @@
 // Test 4: paths
 // Builds /a/b.txt, then finds it by path with the namev functions
 
-#include "slab_allocator.h"
+#include "mm.h"
 #include "svfs.h"
 #include <assert.h>
 #include <stdio.h>
@@ -9,7 +9,7 @@
 int main(void) {
     // Launch the file system
     mem_init();
-    slab_init();
+    mm_init();
     svfs_init();
     vnode_t *root = vfs_root_fs.fs_root;
 

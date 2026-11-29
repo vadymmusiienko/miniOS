@@ -1,6 +1,6 @@
 // Test 2: copy a file from the file system onto the host
 // Reads /hello.txt (written by test 1) and saves it as bin/hello.txt
-#include "slab_allocator.h"
+#include "mm.h"
 #include "svfs.h"
 #include <assert.h>
 #include <stdio.h>
@@ -8,7 +8,7 @@
 int main(void) {
     // Launch the file system
     mem_init();
-    slab_init();
+    mm_init();
     svfs_init();
     vnode_t *root = vfs_root_fs.fs_root;
 
