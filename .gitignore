@@ -1,0 +1,22 @@
+# Build output (bin/ dirs are kept in git via bin/.README placeholders)
+bin/*
+!bin/.README
+**/bin/*
+!**/bin/.README
+*.o
+*.dSYM/
+
+# Generated disk images (create with `make empty-iso`)
+*.iso
+
+# Runtime logs written by the kernel (sys.c writes to logs/)
+logs/
+
+# Editor / tooling caches
+.cache/
+compile_commands.json
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
