@@ -5,7 +5,9 @@
 #include "util/ktypes.h"
 #include "util/string.h"
 
-#define NUM_LISTS 5
+chunk_t *all_chunks;
+free_list_t *free_list;
+spinlock_t mm_buddy_mutex;
 
 static char *base;     // address of the first managed page
 static long num_pages; // number of pages managed by the allocator
