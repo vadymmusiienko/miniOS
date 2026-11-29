@@ -2,12 +2,12 @@
 #include "proc.h"
 #include "sched.h"
 
-const int NUM_INITS = 6;
-
 typedef void (*init_func_t)();
-init_func_t init_funcs[] = {
-    (init_func_t)mem_init, mm_init,    proc_init,
-    kthread_init,          sched_init, proc_idleproc_init};
+
+// NOTE: Order matters
+init_func_t init_funcs[] = {(init_func_t)mem_init, buddy_init, proc_init,
+                            sched_init, proc_idleproc_init};
+const int NUM_INITS = sizeof(init_funcs) / sizeof(init_funcs[0]);
 
 static context_t bootstrap_ctx;
 

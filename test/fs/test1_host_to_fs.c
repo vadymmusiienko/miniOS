@@ -1,7 +1,7 @@
 // Test 1: copy a file from the host into the file system
 // Reads this source file from the host and saves it as /hello.txt
 
-#include "mm.h"
+#include "buddy_allocator.h"
 #include "svfs.h"
 #include <assert.h>
 #include <stdio.h>
@@ -9,7 +9,7 @@
 int main(void) {
     // Launch the file system
     mem_init();
-    mm_init();
+    buddy_init();
     svfs_init();
     vnode_t *root = vfs_root_fs.fs_root;
 
