@@ -8,12 +8,12 @@
  ***************/
 
 // input string buffer from user
-char input_buffer[BUFFER_SIZE];
-long input_length;
+extern char input_buffer[BUFFER_SIZE];
+extern long input_length;
 
 // attributes for parsing input string
-char **tokens; // array of "strings" for each token
-long num_tokens;
+extern char **tokens; // array of "strings" for each token
+extern long num_tokens;
 
 /*************
  * Functions *

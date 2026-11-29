@@ -3,42 +3,71 @@
 
 #include "util/string.h"
 
-#include <errno.h>    // to dump error message
 #include <stdio.h>    // to print output
 #include <stdlib.h>   // for malloc, realloc, free
 #include <sys/wait.h> // for waitpid
 
-FILE *readfile;
+/*
+ * Read one line (of any length) from in into a newly allocated string
+ * Returns the line length, 0 at end of input (*line is NULL), -1 on error
+ */
+static long read_line(FILE *in, char **line) {
+    *line = NULL;
+    long line_length = 0;
+    while (fgets(input_buffer, BUFFER_SIZE, in) != NULL) {
+        long n = strlen(input_buffer);
+        char *grown = realloc(*line, line_length + n + 1);
+        if (grown == NULL) {
+            free(*line);
+            *line = NULL;
+            return -1;
+        }
+        *line = grown;
+        memcpy(*line + line_length, input_buffer, n + 1);
+        line_length += n;
 
-int do_shell() {
+        if (n > 0 && input_buffer[n - 1] == '\n') {
+            break; // we have reached the end of the command
+        }
+    }
+    return line_length;
+}
+
+/*
+ * Run commands read from in until "exit" or end of input
+ */
+static int run_commands(FILE *in, int interactive) {
     while (1) {
-        // receiver user input from stdin, interactive mode!
-        char *command = NULL;
-        long command_length = 0;
-        char c;
-        while ((c = fgetc(readfile)) != EOF) {
-            command = (char *) realloc(command, sizeof(char) * command_length);
-            command[command_length] = c;
-            command_length++;
+        if (interactive) {
+            fprintf(stdout, "> ");
+            fflush(stdout);
+        }
 
-            if (strstr(command, "\n") != NULL) {
-                // add a NULL byte to the end of the command string
-                command_length++;
-                command = (char *) realloc(command,
-                                           sizeof(char) * command_length);
-                command = strncat(command, "\0", BUFFER_SIZE);
-
-                // we have reached the end of the command, break!
-                break;
-            }
+        char *line;
+        long line_length = read_line(in, &line);
+        if (line_length < 0) {
+            return -1;
+        }
+        if (line == NULL) {
+            break; // end of input
         }
 
         // clean the messy input string up
-        const char *messy = command;
-        command_length = handle_user_input(messy, command_length, &command);
+        char *command = NULL;
+        long command_length = handle_user_input(line, line_length, &command);
+        free(line);
+        if (command_length < 0) {
+            return -1;
+        }
 
-        if (strlen(command) == 0 || strncmp(command, "exit", 4) == 1) {
+        if (command_length == 0) {
+            free(command); // blank line
+            continue;
+        }
+
+        if (strncmp(command, "exit", 5) == 0) {
             // we have reached the end! exit out of the main loop
+            free(command);
             break;
         }
 
@@ -55,7 +84,8 @@ int do_shell() {
             waitpid(child_pid, &stat_loc, 0);
         }
 
-        // userinput_reset();
+        free(command);
+        userinput_reset();
     }
 
     return 0;
@@ -71,19 +101,22 @@ void system_cleanup() {
     exec_cleanup();
 }
 
-int
-main(int argc, char **argv)
-{
-    int to_ret;
-    system_setup();
-    if (argc == 2) {
-        char *filename = argv[1];
-        readfile = fopen(filename, "r");
-        to_ret = do_shell();
-    } else {
-        fprintf(stdout, "Could not find input file... exiting\n");
+int main(int argc, char **argv) {
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s <script>\n", argv[0]);
+        return 1;
     }
+
+    FILE *readfile = fopen(argv[1], "r");
+    if (readfile == NULL) {
+        fprintf(stderr, "Could not open input file %s... exiting\n", argv[1]);
+        return 1;
+    }
+
+    system_setup();
+    int to_ret = run_commands(readfile, 0);
     system_cleanup();
+    fclose(readfile);
 
     return to_ret;
 }

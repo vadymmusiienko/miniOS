@@ -8,7 +8,7 @@
  ***************/
 
 // for the execve environment
-char *env;
+extern char *env;
 
 /*************
  * Functions *
@@ -17,7 +17,7 @@ char *env;
 /*
  * Initialize execution engine attributes for shell
  */
-void exec_init();
+void exec_init(char *environment);
 
 /*
  * Clean up the attributes from execution

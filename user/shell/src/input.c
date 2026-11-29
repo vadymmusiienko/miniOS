@@ -1,9 +1,13 @@
 #include "input.h"
 
-#include "util/memset.h"
 #include "util/string.h"
 
 #include <stdlib.h> // for malloc, realloc, free only!
+
+char input_buffer[BUFFER_SIZE];
+long input_length;
+char **tokens;
+long num_tokens;
 
 /*
  * TODO: implement me!
