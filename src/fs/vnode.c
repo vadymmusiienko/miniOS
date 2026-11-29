@@ -1,6 +1,6 @@
 #include "vnode.h"
 
-static mobj_ops_t vnode_mobj_ops = {
+mobj_ops_t vnode_mobj_ops = {
     .read_pframe = vnode_read_pframe,
     .write_pframe = vnode_write_pframe,
     .flush_pframe = vnode_flush_pframe,

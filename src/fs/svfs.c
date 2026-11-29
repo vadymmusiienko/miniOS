@@ -1,26 +1,22 @@
 #include "svfs.h"
 
 #include "dirent.h"
-#include "slab_allocator.h"
+#include "buddy_allocator.h"
 #include "sys/disk/disk.h"
 #include "util/string.h"
 #include <stdio.h>
+
+// A pframe, an SVFS block and a disk block are all the same unit
+_Static_assert(FRAME_LEN == DISK_BLOCK_SIZE && SV_BLOCK_SIZE == DISK_BLOCK_SIZE,
+               "pframes, SVFS blocks and disk blocks must be the same size");
 
 // Disk layout constants (must match fs-maker.c)
 #define SV_NO_BLOCK (-1) // "no block" / "no inode" sentinel
 #define SV_FREE_NEXT (SV_NFBLKS_PER_NODE - 1) // Free list slot of next chain
 
 static svfs_t svfs; // Global instance of system v file system
-static slab_allocator_t svfs_node_allocator;   // Global allocator for nodes
-static slab_allocator_t svfs_pframe_allocator; // Global allocator for pframes
-static slab_allocator_t svfs_dirent_allocator; // Global allocator for readdir
 
 fs_ops_t svfs_fsops = {.fs_init = svfs_init, .read_vnode = svfs_read_vnode};
-
-// Same as vnode_mobj_ops in vnode.c
-static mobj_ops_t svfs_mobj_ops = {.read_pframe = vnode_read_pframe,
-                                   .write_pframe = vnode_write_pframe,
-                                   .flush_pframe = vnode_flush_pframe};
 
 static vnode_ops_t svfs_dir_vops = {.read = NULL,
                                     .write = NULL,
@@ -179,7 +175,11 @@ static vnode_t *svfs_get_vnode(long ino) {
     }
 
     // svfs_read_vnode needs parent and svi_number set first
-    svfs_node_t *node = slab_obj_alloc(svfs_node_allocator);
+    svfs_node_t *node = buddy_obj_alloc(sizeof(svfs_node_t));
+    if (node == NULL) {
+        spinlock_unlock(&vfs_root_fs.vnode_list_mutex);
+        return NULL;
+    }
     node->vnode.parent = node;
     node->inode.svi_number = ino;
     vfs_root_fs.fs_ops->read_vnode(&vfs_root_fs, &node->vnode);
@@ -242,6 +242,9 @@ static long svfs_create(vnode_t *dir, const char *name, long namelen,
     svfs_write_block(ino, &inode, sizeof(svfs_inode_t));
 
     vnode_t *vn = svfs_get_vnode(ino);
+    if (vn == NULL) {
+        return -1;
+    }
 
     // Directories start with "." (itself) and ".." (its parent)
     if (mode == DIRECTORY) {
@@ -266,7 +269,7 @@ static long svfs_create(vnode_t *dir, const char *name, long namelen,
 
 /*
  * Initialize system v file system
- * Assumes mem_init() and slab_init() ran before
+ * Assumes mem_init() and buddy_init() ran before
  */
 void svfs_init() {
     // Load the superblock and make sure the disk holds a SVFS
@@ -284,14 +287,8 @@ void svfs_init() {
 
     // fs_t
     vfs_root_fs.fs_ops = &svfs_fsops;
-    slab_allocator_init(&svfs_node_allocator, sizeof(svfs_node_t));
-    vfs_root_fs.vnode_allocator = &svfs_node_allocator;
     list_init(&vfs_root_fs.vnode_list);
     spinlock_init(&vfs_root_fs.vnode_list_mutex);
-
-    // Allocators for file pages and readdir results
-    slab_allocator_init(&svfs_pframe_allocator, sizeof(pframe_t));
-    slab_allocator_init(&svfs_dirent_allocator, sizeof(dirent_t));
 
     // Root directory (loaded and added to the vnode list)
     vfs_root_fs.fs_root = svfs_get_vnode(svfs.svfs_super.svs_root_inode);
@@ -322,7 +319,7 @@ void svfs_read_vnode(fs_t *fs, vnode_t *vn) {
     list_link_init(&vn->vn_link, vn);
 
     // mobj_t
-    mobj_create(&vn->vn_mobj, &svfs_mobj_ops);
+    mobj_create(&vn->vn_mobj, &vnode_mobj_ops);
     vn->vn_mobj.parent = vn;
 }
 
@@ -531,7 +528,7 @@ long svfs_lookup(vnode_t *dir, const char *name, long namelen, vnode_t **out) {
     }
 
     *out = svfs_get_vnode(ent.inode.svi_number);
-    return 0;
+    return *out == NULL ? -1 : 0;
 }
 
 /*
@@ -543,9 +540,13 @@ long svfs_readdir(vnode_t *vnode, long pos, dirent_t **d) {
         return -1;
     }
 
-    dirent_t *ent = slab_obj_alloc(svfs_dirent_allocator);
+    dirent_t *ent = buddy_obj_alloc(sizeof(dirent_t));
+    if (ent == NULL) {
+        return -1;
+    }
     if (svfs_read(vnode, pos, ent, sizeof(dirent_t)) !=
         (long)sizeof(dirent_t)) {
+        buddy_obj_free(sizeof(dirent_t), ent);
         return -1;
     }
 
@@ -563,7 +564,10 @@ long svfs_read_pframe(vnode_t *vnode, long pagenum, pframe_t **pfp) {
     }
 
     // mobj_get_pframe links the new pframe into the mobj's list
-    pframe_t *pf = slab_obj_alloc(svfs_pframe_allocator);
+    pframe_t *pf = buddy_obj_alloc(sizeof(pframe_t));
+    if (pf == NULL) {
+        return -1;
+    }
     pf->pf_pagenum = pagenum;
     pf->pf_addr = pf->bytes;
     read_disk_block(blk, pf->bytes);

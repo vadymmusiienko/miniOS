@@ -2,6 +2,8 @@
 #include "context.h"
 #include "kthread.h"
 
+ktqueue_t kt_runq;
+
 void sched_init() {
     // initialize run queue
     list_init(&kt_runq.tq_list);

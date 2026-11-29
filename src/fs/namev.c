@@ -1,6 +1,8 @@
 #include "vfs.h"
 #include "vnode.h"
 
+fs_t vfs_root_fs;
+
 /*
  * Look up name in directory dir using the directory's own lookup op
  */
