@@ -3,14 +3,6 @@
 kthread_t *curthr;
 
 /*
- * Initialize kernel thread subsystem
- */
-void kthread_init() {
-    // Thread allocator
-    slab_allocator_init(&kthread_allocator, sizeof(kthread_t));
-}
-
-/*
  * Allocate and initialize a kernel thread that will run func(arg1, arg2) in
  * the given process
  *
@@ -22,7 +14,7 @@ kthread_t *kthread_create(proc_t *proc, kthread_func_t func, long arg1,
     }
 
     // Allocate space for the new thread
-    kthread_t *thread = slab_obj_alloc(kthread_allocator);
+    kthread_t *thread = buddy_obj_alloc(sizeof(kthread_t));
     if (thread == NULL) {
         // Out of memory
         return NULL;
@@ -32,7 +24,7 @@ kthread_t *kthread_create(proc_t *proc, kthread_func_t func, long arg1,
     thread->kt_kstack = page_alloc_n(DEFAULT_STACK_SIZE_PAGES);
     if (thread->kt_kstack == NULL) {
         // Out of memory
-        slab_obj_free(kthread_allocator, thread);
+        buddy_obj_free(sizeof(kthread_t), thread);
         return NULL;
     }
 
@@ -78,7 +70,7 @@ kthread_t *kthread_clone(kthread_t *thread) {
         return NULL;
     }
 
-    kthread_t *new_thread = slab_obj_alloc(kthread_allocator);
+    kthread_t *new_thread = buddy_obj_alloc(sizeof(kthread_t));
     if (new_thread == NULL) {
         // Out of memory
         return NULL;
@@ -88,7 +80,7 @@ kthread_t *kthread_clone(kthread_t *thread) {
     new_thread->kt_kstack = page_alloc_n(DEFAULT_STACK_SIZE_PAGES);
     if (new_thread->kt_kstack == NULL) {
         // Out of memory
-        slab_obj_free(kthread_allocator, new_thread);
+        buddy_obj_free(sizeof(kthread_t), new_thread);
         return NULL;
     }
 
@@ -143,7 +135,7 @@ void kthread_destroy(kthread_t *thread) {
     thread->kt_kstack = NULL;
 
     // Free the thread descriptor
-    slab_obj_free(kthread_allocator, thread);
+    buddy_obj_free(sizeof(kthread_t), thread);
 }
 
 /*
