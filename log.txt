@@ -1,22 +1,13 @@
 Nov 28th
 - Move all subsystems into one folder
 - Clean up all of the subsystems
-- Move format files, gitignore and Makefile into 1 shared place
-- Remove all .git and create one shared (in progress)
-- Move shared code into shared place (files like string.c, util/, etc.) In progress
-Deleted .DS_Store and proc-stencil/.DS_Store - macOS Finder metadata, not project files.
-Deleted shell-stencil/bin/* (exec.o, input.o, string.o, shell, readfile, *.dSYM) - build output; string.o was committed to git by mistake.
-Deleted mm-stencil/bin/{buddy_allocator.o,slab_allocator.o,buddy_test,buddy_test.dSYM} - untracked build output, rebuilt with `make test`.
-Deleted fs-stencil/bin/fs-maker - build output, rebuilt with `make fs-maker`.
-Deleted fs-stencil/sys/empty-fs.iso - generated (and already gitignored) disk image, rebuilt with `make empty-iso && ./bin/fs-maker`.
-Deleted proc-stencil/sys/empty-fs.iso - a 10MB all-zero file committed to git; `dd if=/dev/zero` (fs Makefile `empty-iso` target) recreates it.
-Deleted proc-stencil/.cache/ - clangd index cache, editor-specific and regenerated automatically.
-Deleted proc-stencil/compile_commands.json - out of date (points to old path ~/Desktop/proc-stencil, covers only mem.c); regenerate for the merged tree.
-Deleted proc-stencil/sys/disk/{cpu.c,cpu.h,mem.c,mem.h} - empty 0-byte files in the wrong folder; the real ones are in sys/cpu and sys/mem.
-Deleted proc-stencil/sys/sys.h - empty 0-byte file that nothing includes.
-Moved proc-stencil/.clang-format to ./.clang-format - one shared style for all components (clang-format looks in parent dirs, so it applies right away).
-Deleted fs-stencil/.clang-format - the root .clang-format covers it (LLVM + 4-space indent).
-Added ./.gitignore - one shared ignore list (bin output, *.o, *.dSYM, *.iso, logs/, editor caches, .DS_Store) for the merged repo.
-Deleted fs-stencil/.gitignore and shell-stencil/.gitignore - replaced by ./.gitignore; fs one also wrongly ignored .clang-format/compile_flags.txt.
-Deleted fs-stencil/test/.README and mm-stencil/test/.README - placeholders for keeping empty dirs in git; test/ now holds real files.
-Verified after cleanup: shell, mm (`make test`: ALL TESTS PASSED) and fs (fs-maker + test1-4) build and run the same as before; proc fails the same way it did before (x86-64 asm on arm64).
+- Move the format files, .gitignore, and Makefile into one shared location
+- Remove all .git directories and create one shared repository
+- Move shared code (such as string.c and util/) into a shared location
+- Create a new tree structure for the OS
+- Keep one copy each of util/ and sys/
+- Use one global config.cfg file that specifies the simulated system
+- Use a global config.c and config.h so all subsystems can read config.cfg
+- Use one global Makefile to compile and manage all subsystems
+- Remove slab_allocator and replace it everywhere with buddy_allocator
+- Call mem_init first, then buddy_init, then the other initialization functions. The order matters
