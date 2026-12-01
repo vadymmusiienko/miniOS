@@ -11,3 +11,6 @@ Nov 28th
 - Use one global Makefile to compile and manage all subsystems
 - Remove slab_allocator and replace it everywhere with buddy_allocator
 - Call mem_init first, then buddy_init, then the other initialization functions. The order matters
+
+Dec 1st
+- Test everything on a VM (make sure that every subsystem still passes all the tests with the new Makefile and project structure) - all passed
