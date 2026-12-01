@@ -7,6 +7,7 @@ spinlock_t proc_list_lock;
 pid_t next_pid;
 proc_t idleproc;
 proc_t *proc_initproc;
+context_t bios_ctx; // context to switch back to when the init process finishes
 
 /*
  * Initialize process subsystem
