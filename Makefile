@@ -1,4 +1,5 @@
-#   make - build everything, make test - run all tests, make disk - create a fresh disk image
+#   make - build everything, make test - run all tests, make disk - create a fresh disk image,
+#   make shell-disk - fresh disk image with the shell at /shell
 
 CC     := gcc
 CFLAGS := -std=gnu11 -g -Og -Wall -fno-builtin -fno-pie -no-pie \
@@ -14,10 +15,15 @@ PROC_TESTS := bin/test/proc/boot_test bin/test/proc/fork_test bin/test/proc/kill
 FS_TESTS   := bin/test/fs/test1_host_to_fs bin/test/fs/test2_fs_to_host \
               bin/test/fs/test3_persist bin/test/fs/test4_paths
 
-all: $(UTIL_TESTS) $(PROC_TESTS) $(FS_TESTS) bin/shell bin/readfile bin/fs-maker
+all: $(UTIL_TESTS) $(PROC_TESTS) $(FS_TESTS) bin/shell bin/readfile bin/fs-maker \
+     bin/fs-copy
 
 # Every kernel test is built with the whole kernel
 bin/test/%: test/%.c $(KERNEL) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $< $(KERNEL) -o $@
+
+bin/fs-copy: tools/fs-copy.c $(KERNEL) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $< $(KERNEL) -o $@
 
@@ -29,7 +35,7 @@ bin/fs-maker: tools/fs-maker.c sys/disk/disk.c sys/config/config.c $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-test: test-util test-proc test-fs test-shell
+test: test-util test-proc test-fs test-shell shell-disk
 
 test-util: $(UTIL_TESTS)
 	./bin/test/util/list_test
@@ -56,7 +62,12 @@ test-shell: bin/readfile
 disk: bin/fs-maker
 	./bin/fs-maker
 
+# Fresh disk with the shell binary at /shell
+shell-disk: bin/fs-maker bin/fs-copy bin/shell
+	./bin/fs-maker
+	./bin/fs-copy bin/shell shell
+
 clean:
 	rm -rf bin
 
-.PHONY: all test test-util test-proc test-fs test-shell disk clean
+.PHONY: all test test-util test-proc test-fs test-shell disk shell-disk clean
