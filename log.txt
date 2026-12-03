@@ -13,4 +13,11 @@ Nov 28th
 - Call mem_init first, then buddy_init, then the other initialization functions. The order matters
 
 Dec 1st
-- Test everything on a VM (make sure that every subsystem still passes all the tests with the new Makefile and project structure) - all passed
+- Test everything on a VM (make sure every subsystem still passes all the tests with the new Makefile and project structure). All tests passed
+- Memory Management and Processes are DONE! Nothing uses the slab allocator anymore, and all tests still pass
+- A trade-off of using the buddy allocator for everything is that even the smallest objects now take up a full 4 KB page (Is it okay?)
+- Revisit the fs assignment and check how we copy files over
+- Create a script to copy a big file from the host to the file system.
+- Copy the shell binary onto the file system
+- Add it to the Makefile, compile it, and test that it works (use -no-pie and -fno-pie)
+- It works! Now finding the main function using objdump and grep (objdump -d bin/shell | grep '<main>')
